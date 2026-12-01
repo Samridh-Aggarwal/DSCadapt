@@ -480,6 +480,7 @@ async function downloadBriefing() {
         route: m.meta && m.meta.route, sources: m.sources,
       })),
       audience: cfg.audience, country: cfg.country, language: cfg.language,
+      length: cfg.length, session_id: S.activeSession.id,
     }, 'IDAlert_Briefing_' + new Date().toISOString().slice(0, 10) + '.pdf',
        'Briefing generation failed');
   } catch (e) {
