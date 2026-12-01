@@ -3,14 +3,16 @@
 
 /* ------------------------------------------------------------ composer --- */
 
-// The composer sits level with the three panel buttons, so it starts at their
-// combined height and only grows from there.
+// Each composer's resting height comes from its own CSS min-height, so the
+// landing box and the narrower follow-up box can differ without a second
+// constant here. COMPOSER_MIN is only a fallback if that lookup fails.
 const COMPOSER_MIN = 112;
 const COMPOSER_MAX = 220;
 
 function autosize(el) {
   el.style.height = 'auto';
-  el.style.height = Math.max(COMPOSER_MIN, Math.min(el.scrollHeight, COMPOSER_MAX)) + 'px';
+  const min = parseInt(getComputedStyle(el).minHeight) || COMPOSER_MIN;
+  el.style.height = Math.max(min, Math.min(el.scrollHeight, COMPOSER_MAX)) + 'px';
 }
 
 // Enter sends, Shift+Enter inserts a newline.
