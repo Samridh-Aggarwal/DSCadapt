@@ -82,7 +82,12 @@ function renderSourcePanel(sources) {
       </div></div>`;
   }
 
-  return h + '</div></div>';
+  const scored = sources.some((s) => s.score != null);
+  const note = scored
+    ? '<div class="source-note">Numbers show how closely each passage matches your ' +
+      'question in topic. Higher is closer. They are not a confidence or accuracy score.</div>'
+    : '';
+  return h + '</div>' + note + '</div>';
 }
 
 // `refs` is still honoured but the backend currently writes its reference list
