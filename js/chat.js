@@ -322,11 +322,20 @@ function renderSessions() {
 }
 
 /* --------------------------------------------------------------- send --- */
+// One question at a time. While an answer is on its way the send buttons are
+// disabled and Enter does nothing; the reader can keep typing, and what they
+// typed stays in the box until the answer arrives.
+let sending = false;
+
+function setSending(on) {
+  sending = on;
+  document.querySelectorAll('.composer-send').forEach((b) => { b.disabled = on; });
+}
 
 function submitMainQuery() {
   const i = document.getElementById('main-input');
   const q = i.value.trim();
-  if (!q) return;
+  if (!q || sending) return;
   startSession(q);
   i.value = '';
   autosize(i);
@@ -335,18 +344,21 @@ function submitMainQuery() {
 function submitFollowup() {
   const i = document.getElementById('followup-field');
   const q = i.value.trim();
-  if (!q || !S.activeSession) return;
+  if (!q || !S.activeSession || sending) return;
   sendMessage(q);
   i.value = '';
   autosize(i);
 }
 
 async function sendMessage(q) {
-  const cfg = (S.activeSession && S.activeSession.settings) || S.settings;
+  // Held for the whole request: the answer belongs to the session that asked,
+  // even if the reader opens another one while it is on its way.
+  const session = S.activeSession;
+  const cfg = session.settings || S.settings;
   const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const chat = document.getElementById('chat-area');
 
-  S.activeSession.messages.push({ role: 'user', content: q, time });
+  session.messages.push({ role: 'user', content: q, time });
   chat.insertAdjacentHTML('beforeend', renderMsg('user', escapeHtml(q), time));
   renderSessionInfo();
   save();
@@ -356,8 +368,9 @@ async function sendMessage(q) {
     `<div id="${pending}">${renderMsg('assistant', '', null, null, null, null, true)}</div>`);
   scrollChat();
 
+  setSending(true);
   try {
-    const history = S.activeSession.messages
+    const history = session.messages
       .filter((m) => m.role === 'user' || m.role === 'assistant')
       .map((m) => ({ role: m.role, content: stripTags(m.english || m.content) }))
       .slice(0, -1);
@@ -372,7 +385,7 @@ async function sendMessage(q) {
         audience: cfg.audience,
         length: cfg.length,
         history,
-        session_id: S.activeSession.id,
+        session_id: session.id,
       }),
     });
     if (!res.ok) throw new Error('API returned ' + res.status);
@@ -380,29 +393,39 @@ async function sendMessage(q) {
     const data = await res.json();
     document.getElementById(pending)?.remove();
     const body = highlightDiseases(data.body);
-    const meta = { ...data.meta };
-    chat.insertAdjacentHTML('beforeend',
-      renderMsg('assistant', body, time, meta, null, data.sources));
+        const meta = { ...data.meta };
+    // If the reader reopened this session while waiting, it is a fresh copy;
+    // write to that copy so the answer is not lost when it is stashed again.
+    const target = (S.activeSession && S.activeSession.id === session.id)
+      ? S.activeSession : session;
     // content is what the reader sees; english is what the model reads back.
     // On a non-English session those differ, and feeding the model its own
     // translated output makes it answer in that language next turn.
-    S.activeSession.messages.push({
+    target.messages.push({
       role: 'assistant', content: body, english: data.english_answer || body,
       time, meta, sources: data.sources,
     });
     save();
-    renderSessionInfo();
-    setSidePanelReady(true);
-    scrollChat();
+    if (target === S.activeSession) {
+      chat.insertAdjacentHTML('beforeend',
+        renderMsg('assistant', body, time, meta, null, data.sources));
+      renderSessionInfo();
+      setSidePanelReady(true);
+      scrollChat();
+    }
   } catch (e) {
     document.getElementById(pending)?.remove();
-    chat.insertAdjacentHTML('beforeend', renderMsg('assistant',
-      '<p>Could not reach the DSCAdapt backend. The server may be waking up from sleep — ' +
-      'please try again in 30–60 seconds.</p>' +
-      `<p style="font-size:12px;color:var(--text-tertiary)">Error: ${escapeHtml(e.message)}</p>`,
-      time));
-    setSidePanelReady(true);
-    scrollChat();
+    if (S.activeSession && S.activeSession.id === session.id) {
+      chat.insertAdjacentHTML('beforeend', renderMsg('assistant',
+        '<p>Could not reach the DSCAdapt backend. The server may be waking up from sleep — ' +
+        'please try again in 30–60 seconds.</p>' +
+        `<p style="font-size:12px;color:var(--text-tertiary)">Error: ${escapeHtml(e.message)}</p>`,
+        time));
+      setSidePanelReady(true);
+      scrollChat();
+    }
+  } finally {
+    setSending(false);
   }
 }
 
