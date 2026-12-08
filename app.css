@@ -229,6 +229,8 @@ body.dark .source-score.ecdc{background:rgba(127,119,221,.20);color:#B6AFF2}
 .composer textarea::placeholder{color:var(--text-tertiary)}
 .composer-send{flex-shrink:0;width:34px;height:34px;border:none;border-radius:9px;background:var(--accent);color:#fff;cursor:pointer;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;transition:background .15s}
 .composer-send:hover{background:var(--accent-dark)}
+.composer-send:disabled{opacity:.45;cursor:not-allowed}
+.composer-send:disabled:hover{background:var(--accent)}
 .composer-hint{font-size:11px;color:var(--text-tertiary);text-align:center;margin-top:7px}
 
 /* DOCUMENT TAB */
