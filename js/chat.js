@@ -451,12 +451,15 @@ async function downloadPdf() {
     return;
   }
   const cfg = S.activeSession.settings || S.settings;
+  // Defaults to the session's setting, so ignoring the control changes nothing.
+  const picker = document.getElementById('briefing-length');
+  const length = (picker && picker.value) || cfg.length;
   try {
-    await downloadFile('/transcript', {
+    await downloadFile('/briefing', {
       history: S.activeSession.messages.map((m) => ({ role: m.role, content: m.content })),
       audience: cfg.audience, country: cfg.country, language: cfg.language,
-      length: cfg.length, session_id: S.activeSession.id,
-    }, 'IDAlert_Transcript_' + new Date().toISOString().slice(0, 10) + '.pdf',
+      length: length, session_id: S.activeSession.id,
+    }, 'IDAlert_Briefing_' + new Date().toISOString().slice(0, 10) + '.pdf',
        'Transcript generation failed');
   } catch (e) {
     alert('Could not generate the transcript. The server may be sleeping — try again in 30s.\n' + e.message);
