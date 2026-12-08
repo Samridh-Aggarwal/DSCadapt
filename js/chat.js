@@ -4,7 +4,7 @@
 /* ------------------------------------------------------------ composer --- */
 
 // Each composer's resting height comes from its own CSS min-height, so the
-// landing box and the narrower follow-up box can differ without a second
+// landing box and the narrower xfollow-up box can differ without a second
 // constant here. COMPOSER_MIN is only a fallback if that lookup fails.
 const COMPOSER_MIN = 112;
 const COMPOSER_MAX = 220;
@@ -451,14 +451,13 @@ async function downloadPdf() {
     return;
   }
   const cfg = S.activeSession.settings || S.settings;
-  // Defaults to the session's setting, so ignoring the control changes nothing.
-  const picker = document.getElementById('briefing-length');
-  const length = (picker && picker.value) || cfg.length;
   try {
     await downloadFile('/briefing', {
       history: S.activeSession.messages.map((m) => ({ role: m.role, content: m.content })),
       audience: cfg.audience, country: cfg.country, language: cfg.language,
-      length: length, session_id: S.activeSession.id,
+      // Defaults to the session's setting, so ignoring the control changes nothing.
+      length: (document.getElementById('briefing-length') || {}).value || cfg.length,
+      session_id: S.activeSession.id,
     }, 'IDAlert_Briefing_' + new Date().toISOString().slice(0, 10) + '.pdf',
        'Transcript generation failed');
   } catch (e) {
