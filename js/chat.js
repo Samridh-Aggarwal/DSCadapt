@@ -452,13 +452,11 @@ async function downloadPdf() {
   }
   const cfg = S.activeSession.settings || S.settings;
   try {
-    await downloadFile('/briefing', {
+    await downloadFile('/transcript', {
       history: S.activeSession.messages.map((m) => ({ role: m.role, content: m.content })),
       audience: cfg.audience, country: cfg.country, language: cfg.language,
-      // Defaults to the session's setting, so ignoring the control changes nothing.
-      length: (document.getElementById('briefing-length') || {}).value || cfg.length,
-      session_id: S.activeSession.id,
-    }, 'IDAlert_Briefing_' + new Date().toISOString().slice(0, 10) + '.pdf',
+      length: cfg.length, session_id: S.activeSession.id,
+    }, 'IDAlert_Transcript_' + new Date().toISOString().slice(0, 10) + '.pdf',
        'Transcript generation failed');
   } catch (e) {
     alert('Could not generate the transcript. The server may be sleeping — try again in 30s.\n' + e.message);
@@ -482,7 +480,10 @@ async function downloadBriefing() {
         route: m.meta && m.meta.route, sources: m.sources,
       })),
       audience: cfg.audience, country: cfg.country, language: cfg.language,
-      length: cfg.length, session_id: S.activeSession.id,
+      // The briefing has its own length control; it falls back to the session
+      // setting, so ignoring the control changes nothing.
+      length: (document.getElementById('briefing-length') || {}).value || cfg.length,
+      session_id: S.activeSession.id,
     }, 'IDAlert_Briefing_' + new Date().toISOString().slice(0, 10) + '.pdf',
        'Briefing generation failed');
   } catch (e) {
